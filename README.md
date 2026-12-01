@@ -7,7 +7,7 @@ of similar files, with pagination metadata compatible with metalsmith-pagination
 [![license: MIT][license-badge]][license-url] [![coverage][coverage-badge]][coverage-url]
 [![ESM][modules-badge]][npm-url]
 
-This package is **ESM-only** and requires Node >= 22. CommonJS projects on Node 22 can still consume it with `require('metalsmith-simple-pagination')` thanks to Node's `require(esm)` support.
+This package is **ESM-only** and requires Node >= 22. CommonJS projects on Node 22.12 or newer can still load it, because Node can load ES modules from CommonJS there; the plugin is the `default` property of the loaded module.
 
 ## Features
 
@@ -242,7 +242,7 @@ npm run coverage
 This plugin uses Metalsmith's debug functionality. To enable debug logs, set the `DEBUG` environment
 variable:
 
-```bash
+```js
 metalsmith.env('DEBUG', 'metalsmith-simple-pagination')
 ```
 
