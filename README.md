@@ -293,7 +293,7 @@ MIT
 [metalsmith-url]: https://metalsmith.io
 [license-badge]: https://img.shields.io/github/license/wernerglinka/metalsmith-simple-pagination
 [license-url]: LICENSE
-[coverage-badge]: https://img.shields.io/badge/test%20coverage-95%25-brightgreen
+[coverage-badge]: https://img.shields.io/badge/test%20coverage-96%25-brightgreen
 [coverage-url]:
   https://github.com/wernerglinka/metalsmith-simple-pagination/actions/workflows/test.yml
 [modules-badge]: https://img.shields.io/badge/module-ESM-blue
