@@ -53,7 +53,7 @@ Metalsmith(import.meta.dirname)
 | Option         | Type    | Default           | Description                                                 |
 | -------------- | ------- | ----------------- | ----------------------------------------------------------- |
 | directory      | String  | 'blog'            | Directory containing files to paginate                      |
-| perPage        | Number  | 10                | Number of files per page                                    |
+| perPage        | Number  | 10                | Number of files per page; must be a positive integer        |
 | sortBy         | String  | 'date'            | Property to sort by (e.g., 'date' or 'post.date')           |
 | reverse        | Boolean | true              | Whether to reverse the sort order (true = newest first)     |
 | outputDir      | String  | ':directory/:num' | Directory pattern for output (supports :directory and :num) |
@@ -139,46 +139,65 @@ pages. Here's what it does:
 1. **Sources files**: Finds all files in the specified directory
 2. **Sorts files**: Sorts them by the specified property (e.g., date)
 3. **Groups files**: Creates groups based on the perPage setting
-4. **Creates pages**: For each group:
-   - Creates a new directory following the outputDir pattern
-   - Moves the files to this directory
-   - Adds pagination metadata
-   - Creates an index.html file with the pagination information
+4. **Creates index pages**: For every group after the first, creates an empty index file at the
+   `outputDir` pattern (`blog/2/index.html`, or `blog/2.html` without permalinks) that carries the
+   pagination metadata and the `indexLayout`
+
+The content files are never moved into the page directories. With `usePermalinks: true` each one
+moves from `blog/post.md` to `blog/post/index.md`, so that it is served at `/blog/post/`. A file in
+a subdirectory keeps its subdirectory (`blog/2026/post.md` becomes `blog/2026/post/index.md`), and a
+file that already is an index file stays where it is. With `usePermalinks: false` no file moves.
+
+The plugin throws when `perPage` is not a positive integer.
 
 ### First Page Handling
 
-For the first page, the plugin:
-
-1. Moves the first perPage files to the root of your directory (e.g., /blog/)
-2. Updates the specified firstIndexFile (e.g., blog.md) with pagination metadata
+No index file is generated for the first page. The plugin adds the pagination metadata to the
+existing `firstIndexFile` (e.g., `blog.md`) instead. When that file does not exist the first page
+gets no metadata, and the only notice is a debug message. The `firstIndexFile` may live inside the
+paginated directory (`blog/index.md`); it is not counted as one of the posts.
 
 ### Generated Metadata
 
 Each paginated file will have these additional properties:
 
-- `originalPath`: The original file path before pagination
 - `pageNumber`: The page number this file appears on
 - `totalPages`: Total number of pages in the pagination
+- `originalPath`: The file path before the move; only present on files that were moved
 
-Each page's index file will have this pagination metadata:
+Each generated index file has this metadata. The first index file receives `pagination` and
+`pageFiles` only.
 
 ```javascript
 {
   pagination: {
     name: 'blog',           // The directory name
     num: 2,                 // Current page number
-    pages: 5,               // Total number of pages
+    total: 5,               // Total number of pages
+    pages: 5,               // Same as total (the name metalsmith-pagination uses)
     files: [...],           // Array of file metadata for this page
-    next: '/blog/3',        // URL to next page (null if last page)
-    previous: '/blog',      // URL to previous page (null if first page)
-    first: '/blog',         // URL to first page
-    last: '/blog/5'         // URL to last page
+    next: '/blog/3/',       // URL to next page (null if last page)
+    previous: '/blog/',     // URL to previous page (null if first page)
+    first: '/blog/',        // URL to first page
+    last: '/blog/5/',       // URL to last page
+    usePermalinks: true     // The option value, for templates
   },
   pageFiles: [...],         // Same as pagination.files (for backward compatibility)
-  date: [Date object],      // Most recent date from files on this page
+  date: [Date object],      // Most recent sortBy value on this page, or null when
+                            // those values are not Date objects
+  stats: {...},             // atime, mtime, ctime and birthtime, set to the build time
   layout: 'blog-index.njk', // Layout template for the index page
+  contents: <Buffer >       // Empty
 }
 ```
+
+With `usePermalinks: false` the URLs are `/blog.html`, `/blog/2.html` and so on.
+
+Each entry in `files` is the post's frontmatter without `contents`, plus a `path` holding the
+post's URL (`/blog/post/`, or `/blog/post.html` without permalinks).
+
+All of the global Metalsmith metadata is also copied onto each generated index file. The fields
+listed above win when a global key has the same name.
 
 ## Example Project Structure
 
@@ -195,12 +214,12 @@ src/
 └── blog.md  // Index page for the blog
 ```
 
-After pagination (with perPage = 2):
+The files object after this plugin has run (with perPage = 2), before Markdown conversion and
+permalinks:
 
 ```
-build/
+├── blog.md             // First page, now with pagination metadata
 ├── blog/
-│   ├── index.md        // First page with pagination metadata
 │   ├── 2/
 │   │   └── index.html  // Pagination metadata for page 2
 │   ├── 3/

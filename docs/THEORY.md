@@ -27,11 +27,29 @@ The plugin runs as a build step over the in-memory files object. Its pipeline:
    - For page 1, attach pagination metadata to the configured `firstIndexFile`
      (e.g. `blog.md`) rather than creating a new index.
    - When `usePermalinks` is true, each content file is **moved** from
-     `dir/post.md` to `dir/post/index.md` (permalink-style URLs). When false,
-     files keep their original paths and only receive pagination fields.
+     `dir/post.md` to `dir/post/index.md` (permalink-style URLs). The move
+     happens next to the file, so `dir/sub/post.md` becomes
+     `dir/sub/post/index.md`, and a file already named `index` stays put.
+     Flattening either case into `dir/` would let same-named files overwrite
+     each other without a message. When false, files keep their original
+     paths and only receive pagination fields.
 
 Pagination URLs are shaped by `usePermalinks`: permalink mode yields
-extensionless URLs like `/blog/2`; non-permalink mode yields `/blog/2.html`.
+directory URLs with a trailing slash like `/blog/2/`; non-permalink mode
+yields `/blog/2.html`.
+
+## Invariants
+
+- The `firstIndexFile` is never one of the paginated files, even when it lives
+  inside `directory`.
+- A file's key in the Metalsmith files object is the only source of its path.
+  A frontmatter field named `path` is data and is carried along untouched;
+  the plugin adds no `path` property to content files.
+- On a generated index file the plugin's own fields (`pagination`,
+  `pageFiles`, `date`, `stats`, `layout`, `contents`) win over global
+  metadata of the same name.
+- `perPage` is a positive integer; anything else throws when the plugin is
+  configured, because 0 would never advance the chunking loop.
 
 ## Compatibility with metalsmith-pagination
 
