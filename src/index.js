@@ -6,8 +6,9 @@ import { processIndexPage, processFirstIndexPage } from './utils/pageProcessing.
 /**
  * Simple pagination plugin for Metalsmith
  * Generates page index files for paginated content with pagination metadata
- * compatible with metalsmith-pagination. It does not move content files to
- * paginated directories, but instead creates index files with pagination metadata.
+ * compatible with metalsmith-pagination. Content files are never moved into
+ * the page directories. With `usePermalinks` each one moves from
+ * `dir/post.md` to `dir/post/index.md`; otherwise it stays where it is.
  *
  * @param {Object} options Configuration options
  * @return {Function} Metalsmith plugin function
@@ -57,8 +58,6 @@ export default function simplePagination(options = {}) {
       debug('Pagination process completed');
       done();
     } catch (error) {
-      // Handle unexpected errors
-      console.error('Error in metalsmith-simple-pagination plugin:', error);
       done(error);
     }
   };

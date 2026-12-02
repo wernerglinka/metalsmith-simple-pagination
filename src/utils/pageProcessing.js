@@ -5,29 +5,33 @@ import { findMostRecentDate, generatePaginationUrls, createPaginationMetadata, c
  * Helper function to process files for a page
  * @param {Object} files - The Metalsmith files object
  * @param {Array} pageFiles - The files for this page
- * @param {string} directory - The directory containing files
  * @param {number} pageNum - The page number
  * @param {number} totalPages - The total number of pages
  * @param {Object} options - The plugin options
  * @param {function} debug - The debug function
  * @returns {Array} Array of file details
  */
-export const processPageFiles = (files, pageFiles, directory, pageNum, totalPages, options, debug) => {
+export const processPageFiles = (files, pageFiles, pageNum, totalPages, options, debug) => {
   const fileDetails = [];
 
   // Process each file in the page
   pageFiles.forEach((pageFile) => {
     const oldPath = pageFile.path;
-    const fileName = oldPath.split('/').pop();
+    const segments = oldPath.split('/');
+    const fileName = segments.pop();
+    const parentDir = segments.join('/');
     // Get the basename without extension
     const baseName = fileName.replace(/\.[^/.]+$/, '');
     // Get the original extension
     const extension = fileName.match(/\.[^/.]+$/) ? fileName.match(/\.[^/.]+$/)[0] : '.html';
 
     let newPath;
-    if (options.usePermalinks) {
-      // Create a directory for each blog post (permalink style)
-      newPath = `${directory}/${baseName}/index${extension}`;
+    if (options.usePermalinks && baseName !== 'index') {
+      // Create a directory for each blog post (permalink style), next to where
+      // the file is. Files in subdirectories keep their subdirectory, and a
+      // file that already is an index file stays put; flattening either into
+      // the top directory would let same-named files overwrite each other.
+      newPath = `${parentDir}/${baseName}/index${extension}`;
     } else {
       // Keep the original path (non-permalink style)
       newPath = oldPath;
@@ -35,7 +39,7 @@ export const processPageFiles = (files, pageFiles, directory, pageNum, totalPage
 
     // Create a new file entry with the updated path
     if (newPath !== oldPath) {
-      moveFile(files, pageFile, oldPath, newPath, pageNum, totalPages, debug);
+      moveFile(files, oldPath, newPath, pageNum, totalPages, debug);
     } else {
       // Just add pagination metadata without moving the file
       files[oldPath].pageNumber = pageNum;
@@ -61,7 +65,7 @@ export const processPageFiles = (files, pageFiles, directory, pageNum, totalPage
  */
 export const processIndexPage = (files, pageFiles, pageNum, totalPages, options, metadata, debug) => {
   // Determine page path
-  const pagePath = options.outputDir.replace(':directory', options.directory).replace(':num', pageNum);
+  const pagePath = options.outputDir.replace(':directory', () => options.directory).replace(':num', pageNum);
   let indexFile;
   if (options.usePermalinks) {
     // Permalink style: /blog/2/index.html
@@ -73,7 +77,7 @@ export const processIndexPage = (files, pageFiles, pageNum, totalPages, options,
   debug('Processing page %d with path: %s', pageNum, indexFile);
 
   // Process files and get file details
-  const fileDetails = processPageFiles(files, pageFiles, options.directory, pageNum, totalPages, options, debug);
+  const fileDetails = processPageFiles(files, pageFiles, pageNum, totalPages, options, debug);
 
   // Get the most recent date from the files on this page
   const mostRecentDate = findMostRecentDate(pageFiles, options.sortBy);
@@ -118,7 +122,9 @@ export const processIndexPage = (files, pageFiles, pageNum, totalPages, options,
   );
 
   // Create index file for this page with pagination metadata compatible with metalsmith-pagination
+  // Global metadata goes first so it cannot replace the page's own fields.
   files[indexFile] = {
+    ...(metadata || {}),
     pagination: paginationMetadata,
     // Add for backward compatibility with our plugin
     pageFiles: fileDetails,
@@ -126,8 +132,6 @@ export const processIndexPage = (files, pageFiles, pageNum, totalPages, options,
     date: mostRecentDate,
     // Add file stats
     stats: fileStats,
-    // Include global metadata if available
-    ...(metadata || {}),
     layout: options.indexLayout,
     contents: Buffer.from('')
   };
@@ -146,7 +150,7 @@ export const processFirstIndexPage = (files, firstIndexFiles, totalPages, option
   debug('Processing first page with %d files', firstIndexFiles.length);
 
   // Process files and get file details
-  const fileDetails = processPageFiles(files, firstIndexFiles, options.directory, 1, totalPages, options, debug);
+  const fileDetails = processPageFiles(files, firstIndexFiles, 1, totalPages, options, debug);
 
   // Generate clean URLs for first page pagination (no previous URL needed)
   const { firstUrl, lastUrl, nextUrl } = generatePaginationUrls(

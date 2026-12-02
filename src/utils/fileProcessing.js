@@ -10,10 +10,13 @@ import { getNestedProperty } from './helpers.js';
 export const filterAndSortFiles = (files, options, debug) => {
   // Filter files to only those in the specified directory
   const targetFiles = Object.keys(files)
-    .filter((file) => file.startsWith(`${options.directory}/`))
+    // The first index file may itself live in the directory (blog/index.md)
+    // and must not be listed as one of the posts.
+    .filter((file) => file.startsWith(`${options.directory}/`) && file !== options.firstIndexFile)
+    // path goes last so a frontmatter field named "path" cannot replace the file key
     .map((file) => ({
-      path: file,
-      ...files[file]
+      ...files[file],
+      path: file
     }));
   debug('Found %d files in directory %s', targetFiles.length, options.directory);
   if (targetFiles.length === 0) {
@@ -48,7 +51,6 @@ export const filterAndSortFiles = (files, options, debug) => {
 /**
  * Helper function to move a file to a new location
  * @param {Object} files - The Metalsmith files object
- * @param {Object} pageFile - The file data to move
  * @param {string} oldPath - The original path
  * @param {string} newPath - The new path
  * @param {number} pageNum - The page number
@@ -56,12 +58,12 @@ export const filterAndSortFiles = (files, options, debug) => {
  * @param {function} debug - The debug function
  * @returns {void}
  */
-export const moveFile = (files, pageFile, oldPath, newPath, pageNum, totalPages, debug) => {
+export const moveFile = (files, oldPath, newPath, pageNum, totalPages, debug) => {
   debug('Moving file from %s to %s', oldPath, newPath);
 
   // Create a new file entry with the updated path
   files[newPath] = {
-    ...pageFile,
+    ...files[oldPath],
     originalPath: oldPath,
     pageNumber: pageNum,
     totalPages: totalPages

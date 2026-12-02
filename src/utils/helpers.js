@@ -120,7 +120,7 @@ export const generatePaginationUrls = (directory, outputDir, pageNum, totalPages
     if (num === 1) {
       return directory;
     }
-    return outputDir.replace(':directory', directory).replace(':num', num);
+    return outputDir.replace(':directory', () => directory).replace(':num', num);
   };
 
   if (usePermalinks) {

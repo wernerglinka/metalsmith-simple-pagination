@@ -28,5 +28,15 @@ export const defaults = {
  * @returns {Object}
  */
 export function normalizeOptions(options) {
-  return { ...defaults, ...(options || {}) };
+  const normalized = { ...defaults, ...(options || {}) };
+
+  // A perPage of 0 would never advance the chunking loop, and a string would
+  // turn its addition into concatenation.
+  if (!Number.isInteger(normalized.perPage) || normalized.perPage < 1) {
+    throw new TypeError(
+      `metalsmith-simple-pagination: perPage must be a positive integer, received ${JSON.stringify(normalized.perPage)}`
+    );
+  }
+
+  return normalized;
 }
